@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Koel · Prova notifiche</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Koel Prova">
+<meta name="theme-color" content="#663700">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#F6E6DA;color:#663700;font-family:-apple-system,"Segoe UI",sans-serif;
+       min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+       padding-top:calc(24px + env(safe-area-inset-top))}
+  .card{max-width:420px;width:100%;text-align:center}
+  h1{font-family:Georgia,serif;font-size:1.7rem;margin-bottom:10px}
+  p{line-height:1.6;margin-bottom:14px;font-size:1.02rem}
+  .passi{text-align:left;background:#FBF3EC;border:1px solid #c6a67e;border-radius:14px;
+         padding:18px 20px;margin:18px 0;list-style:none}
+  .passi li{padding:8px 0;border-bottom:1px dashed #e0cbb8}
+  .passi li:last-child{border-bottom:none}
+  button{background:#04696C;color:#F6E6DA;border:none;border-radius:999px;
+         padding:16px 30px;font-size:1.1rem;font-weight:600;margin-top:10px;width:100%}
+  button:disabled{opacity:.5}
+  .stato{margin-top:16px;font-size:.95rem;min-height:1.4em}
+  .ok{color:#2e7d4f;font-weight:700}
+  .err{color:#a4442e;font-size:.85rem;word-break:break-all}
+  .logo{width:64px;height:64px;border-radius:16px;background:#663700;margin:0 auto 16px;
+        display:flex;align-items:center;justify-content:center;color:#F6E6DA;
+        font-family:Georgia,serif;font-size:2rem}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">K</div>
+  <h1>Prova notifiche Koel</h1>
+  <div id="browser" style="display:none">
+    <p>Per la prova, aggiungi questa pagina alla schermata Home:</p>
+    <ol class="passi">
+      <li>1 · Tocca <b>Condividi</b> (il quadrato con la freccia in su)</li>
+      <li>2 · Scegli <b>"Aggiungi alla schermata Home"</b></li>
+      <li>3 · Apri <b>Koel Prova</b> dalla schermata Home</li>
+    </ol>
+    <p style="font-size:.9rem;color:#8a6a45">Poi continua da lì: è il passaggio che rende possibili le notifiche.</p>
+  </div>
+  <div id="app" style="display:none">
+    <p>Un solo tocco e siamo pronti:</p>
+    <button id="btn">🔔 Attiva le notifiche</button>
+    <div class="stato" id="stato"></div>
+  </div>
+</div>
+<script>
+const SUB_URL='https://emplnmhsnzlghswamzuo.supabase.co/functions/v1/koel-push-poc/subscribe';
+const PUB='BGzGZK8Ocpr4EbGXzyXgqpoAN2i3AggNY6qpSzPtXRe-rZUQ_Hhjwe9q7aIvL4j117CJ86-sm1PyeZIHaku9zKQ';
+function b64ToU8(s){const p='='.repeat((4-s.length%4)%4);const r=(s+p).replace(/-/g,'+').replace(/_/g,'/');
+  const b=atob(r);return Uint8Array.from(b,c=>c.charCodeAt(0));}
+const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+document.getElementById(standalone?'app':'browser').style.display='block';
+const stato=document.getElementById('stato');
+async function attiva(){
+  const btn=document.getElementById('btn'); btn.disabled=true;
+  try{
+    stato.textContent='Un attimo...';
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){stato.innerHTML='<span class="err">Permesso non dato. Riprova toccando di nuovo il bottone.</span>';btn.disabled=false;return;}
+    const reg=await navigator.serviceWorker.register('./sw.js',{scope:'./'});
+    await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(PUB)});
+    const r=await fetch(SUB_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sub)});
+    if(!r.ok) throw new Error('salvataggio: HTTP '+r.status);
+    stato.innerHTML='<span class="ok">✓ Fatto! Ora puoi anche chiudere l\'app: la notifica di prova arriverà da sola.</span>';
+    btn.textContent='✓ Notifiche attive';
+  }catch(e){
+    stato.innerHTML='<span class="err">Qualcosa non è andato: '+(e&&e.message?e.message:e)+'</span>';
+    btn.disabled=false;
+  }
+}
+document.getElementById('btn')?.addEventListener('click',attiva);
+</script>
+</body>
+</html>

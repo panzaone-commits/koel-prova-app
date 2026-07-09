@@ -1,0 +1,13 @@
+{
+  "name": "Koel · Prova",
+  "short_name": "Koel Prova",
+  "start_url": "/koel-prova-app/",
+  "scope": "/koel-prova-app/",
+  "display": "standalone",
+  "background_color": "#F6E6DA",
+  "theme_color": "#663700",
+  "icons": [
+    { "src": "/koel-prova-app/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/koel-prova-app/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
